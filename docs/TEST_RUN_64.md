@@ -29,9 +29,9 @@ mkdir -p $RUN/ics $RUN/nyx/out $RUN/hdf5 $RUN/gimlet/run $RUN/gimlet/out
 cp configs/test_64_10Mpch/2lpt_grid2_64_10Mpch.ini $RUN/ics/
 cp configs/test_64_10Mpch/nyx_grid2_64_strang.ini $RUN/nyx/
 sed -i "s|<RUN>|$RUN|g" $RUN/ics/*.ini $RUN/nyx/*.ini    # writes your folder into the configs
-CODES=/global/cfs/cdirs/desi/users/sindhu_s/codes       # shared executables (readable by the desi group)
+export CODES=/global/cfs/cdirs/desi/users/sindhu_s/codes   # shared executables (readable by the desi group)
 ```
-`RUN` and `CODES` are used in all later steps. In a new terminal, set them again.
+`RUN` and `CODES` are used in all later steps. Both need `export`, so the `salloc` shells inherit them. In a new terminal, set them again.
 
 ## 1. Initial conditions with 2LPTic (CPU)
 
