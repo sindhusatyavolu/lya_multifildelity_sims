@@ -21,8 +21,8 @@ The physics is Lyssa's grid-2 point: cosmology, seed 181170, z_i = 99, the `TREE
 
 ## 0. Set up a run folder
 
-The clone already contains the two configs, in `configs/test_64_10Mpch/`. The outputs go to a separate folder that you
-choose, outside the clone. Run this from the top folder of the clone:
+The clone already contains the two configs, in `configs/test_64_10Mpch/`. The outputs go to a folder that you choose
+(recommended: outside the clone, on scratch). Run this from the top folder of the clone:
 ```bash
 export RUN=/path/to/an/empty/folder     # where all outputs go (~1 GB); any folder you can write to, scratch recommended
 mkdir -p $RUN/ics $RUN/nyx/out $RUN/hdf5 $RUN/gimlet/run $RUN/gimlet/out
