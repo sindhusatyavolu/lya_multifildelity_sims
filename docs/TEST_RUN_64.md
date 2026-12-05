@@ -21,23 +21,16 @@ The physics is Lyssa's grid-2 point: cosmology, seed 181170, z_i = 99, the `TREE
 
 ## 0. Set up a run folder
 
+Run this from the top folder of your clone of the repo.
 ```bash
-git clone https://github.com/sindhusatyavolu/lya_multifildelity_sims.git
-export REPO=$PWD/lya_multifildelity_sims
-export RUN=$SCRATCH/lya_test64            # any empty folder on scratch
+export RUN=/path/to/an/empty/folder     # where all outputs go (~1 GB); any folder you can write to, scratch recommended
 mkdir -p $RUN/ics $RUN/nyx/out $RUN/hdf5 $RUN/gimlet/run $RUN/gimlet/out
-
-# Copy the two configs and fill in the run folder (the only edit needed)
-cp $REPO/64_10Mpch-1/ICs/params/2lpt_grid2_64_10Mpch.ini $RUN/ics/
-cp $REPO/64_10Mpch-1/Nyx/nyx_grid2_64_strang.ini         $RUN/nyx/
-sed -i "s|<RUN>|$RUN|g" $RUN/ics/2lpt_grid2_64_10Mpch.ini $RUN/nyx/nyx_grid2_64_strang.ini
-grep -n "$RUN" $RUN/ics/*.ini $RUN/nyx/*.ini   # check: OutputDir, binary_particle_file, check_file, plot_file
+cp 64_10Mpch-1/ICs/params/2lpt_grid2_64_10Mpch.ini $RUN/ics/
+cp 64_10Mpch-1/Nyx/nyx_grid2_64_strang.ini         $RUN/nyx/
+sed -i "s|<RUN>|$RUN|g" $RUN/ics/*.ini $RUN/nyx/*.ini    # writes your folder into the configs
+CODES=/global/cfs/cdirs/desi/users/sindhu_s/codes       # shared executables (readable by the desi group)
 ```
-
-Shared locations used below (all readable by the `desi` group):
-```bash
-CODES=/global/cfs/cdirs/desi/users/sindhu_s/codes
-```
+`RUN` and `CODES` are used in all later steps. In a new terminal, set them again.
 
 ## 1. Initial conditions with 2LPTic (CPU)
 
