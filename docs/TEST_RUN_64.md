@@ -21,12 +21,13 @@ The physics is Lyssa's grid-2 point: cosmology, seed 181170, z_i = 99, the `TREE
 
 ## 0. Set up a run folder
 
-Run this from the top folder of your clone of the repo.
+The clone already contains the two configs, in `configs/test_64_10Mpch/`. The outputs go to a separate folder that you
+choose, outside the clone. Run this from the top folder of the clone:
 ```bash
 export RUN=/path/to/an/empty/folder     # where all outputs go (~1 GB); any folder you can write to, scratch recommended
 mkdir -p $RUN/ics $RUN/nyx/out $RUN/hdf5 $RUN/gimlet/run $RUN/gimlet/out
-cp 64_10Mpch-1/ICs/params/2lpt_grid2_64_10Mpch.ini $RUN/ics/
-cp 64_10Mpch-1/Nyx/nyx_grid2_64_strang.ini         $RUN/nyx/
+cp configs/test_64_10Mpch/2lpt_grid2_64_10Mpch.ini $RUN/ics/
+cp configs/test_64_10Mpch/nyx_grid2_64_strang.ini $RUN/nyx/
 sed -i "s|<RUN>|$RUN|g" $RUN/ics/*.ini $RUN/nyx/*.ini    # writes your folder into the configs
 CODES=/global/cfs/cdirs/desi/users/sindhu_s/codes       # shared executables (readable by the desi group)
 ```

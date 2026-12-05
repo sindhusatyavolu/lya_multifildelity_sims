@@ -16,9 +16,8 @@ interactive nodes. It has the exact commands, expected outputs and checks.
 ## Repository contents
 | Path | What |
 |---|---|
-| `64_10Mpch-1/ICs/params/2lpt_grid2_64_10Mpch.ini` | 2LPTic config for the test run |
-| `64_10Mpch-1/Nyx/nyx_grid2_64_strang.ini` | Nyx config for the test run (Lyssa grid-2 physics) |
-| `64_10Mpch-1/ICs/params/2lpt_cosmo_grid9_input.ini`, `64_10Mpch-1/Nyx/template_nyx_config.ini`, `64_10Mpch-1/UVB_rates/TREECOOL_middle` | Older files, kept for reference; not used by the test run |
+| `configs/test_64_10Mpch/` | 2LPTic and Nyx configs for the test run (Lyssa grid-2 physics) |
+| `configs/reference/` | Older files, kept for reference and not used by the test run: grid-9 4096³ 2LPT ini, the earlier Nyx template, `TREECOOL_middle` |
 | `docs/` | Instructions and documentation |
 
 ## Executables and inputs on NERSC (readable by the `desi` group)
