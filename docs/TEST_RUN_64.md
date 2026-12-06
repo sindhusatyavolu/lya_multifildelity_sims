@@ -139,6 +139,7 @@ The converter is a rebuilt copy (Dec 2026). The old build needs HDF5 1.12, which
 ```bash
 salloc -N 1 -C cpu -q interactive -A desi -t 00:30:00
 module load PrgEnv-gnu cray-hdf5-parallel
+cd $RUN/hdf5                         # the converter writes a profiling folder (bl_prof) into the current folder
 CONV=/global/cfs/cdirs/desi/users/sindhu_s/codes_builds/plt2hdf5_hdf5-1.14/convert3d.gnu.x86-milan.PROF.MPI.ex
 for p in plt00332 plt00364; do       # z = 3.0 and z = 2.0
   srun -n 4 -c 32 $CONV input_path=$RUN/nyx/out/$p output_path=$RUN/hdf5/$p.hdf5
