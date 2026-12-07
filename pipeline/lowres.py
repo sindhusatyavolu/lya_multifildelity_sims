@@ -198,6 +198,14 @@ def setup(run_config_path, dry_run):
         res = stages.resources(n, cfg)
     except ValueError as e:
         raise SetupError(str(e)) from None
+    # AMReX 24.11 (our build) writes broken plotfile headers with async output when an MPI rank owns no box
+    # (fixed upstream in AMReX #5823; TEST_LOG step 13). Boxes = (n_cell / max_grid_size)^3, ranks = 4 per GPU node.
+    mgs = int(tmpl["amr.max_grid_size"].split()[0])
+    n_boxes, n_ranks = -(-n // mgs) ** 3, 4 * res["nyx_nodes"]
+    if tmpl.get("amrex.async_out") == "1" and n_boxes < n_ranks:
+        nyx_over["amrex.async_out"] = "0"
+        sources["amrex.async_out"] = f"setup: {n_boxes} box(es) < {n_ranks} MPI ranks (async output needs a box on every rank)"
+        print(f"NOTE: amrex.async_out set to 0: {n_boxes} box(es) for {n_ranks} MPI ranks.")
     lpt_text = write_2lpt(lpt_base, lpt_over)
     nyx_text = write_nyx(NYX_TEMPLATE, nyx_over)
     lpt_name, nyx_name = f"2lpt_grid{grid}_{n}.ini", f"nyx_grid{grid}_{n}.ini"

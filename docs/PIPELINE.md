@@ -65,9 +65,13 @@ Where the configs come from:
   `gravity.ml_tol 1e-10`. Key-by-key differences from Lyssa are listed in `CONFIG_VS_LYSSA.md` (hack-session log folder).
   The Lyssa Nyx config is read only for Ω_b and `uvb_density_A/B`, and to check Ω_m and h.
 - **From the Nyx-team production configs** (`inputs_1024/4096_nyx_team_rseed`) we use the job environment in `2_nyx.sh`
-  (OMP settings, `--gpu-bind`, `MPICH_MAX_THREAD_SAFETY`) and sundials tolerance 1e-6. Their AMReX/GPU performance block is
-  **not** in the template yet: memory arenas, `async_out`, GPU streams, KNAPSACK load balancing, MLMG agglomeration,
-  `max_grid_size 256`, `particles.nreaders`. These keys change speed and memory use, not physics.
+  (OMP settings, `--gpu-bind`, `MPICH_MAX_THREAD_SAFETY`), sundials tolerance 1e-6, and (since 2026-12-07) their AMReX/GPU
+  performance block: memory arenas, `async_out`, GPU streams, load-balancing keys, MLMG agglomeration, `max_grid_size 256`,
+  `particles.nreaders`. These change speed and memory use, not physics (128³ test: T0 0.004%, P1D ≤ 0.23%, at the GPU
+  run-to-run level). Not taken: SDC and `gravity.ml_tol/sl_tol 1e-8`.
+- **Async output guard:** our AMReX (24.11) writes broken plotfile headers with `async_out = 1` when an MPI rank owns no box
+  (fixed upstream, AMReX #5823). `setup` sets `async_out = 0` and prints a note when (n_cell/256)³ < 4 × Nyx GPU nodes,
+  e.g. for 64³ or 128³ on one node. 1024³ on 8 nodes (64 boxes, 32 ranks) keeps it on.
 
 Changed for the low-res run: Nmesh, Nsample, Box (Mpc/h), GlassTileFac = n_cell/64, output paths; Nyx `n_cell` and
 `prob_hi`. Every changed key and its source are printed and written to `SUMMARY.txt`.
