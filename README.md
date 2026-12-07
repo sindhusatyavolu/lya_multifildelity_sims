@@ -13,6 +13,8 @@ emulator. These are low-resolution counterparts of the Lyssa 4096³ / 120 Mpc gr
 **[docs/TEST_RUN_64.md](docs/TEST_RUN_64.md)**: step-by-step test run (64³, 10 Mpc/h, Lyssa grid 2), about 15 minutes on
 interactive nodes. It has the exact commands, expected outputs and checks.
 
+If a batch stage fails: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (recovery and known issues).
+
 ## Repository contents
 | Path | What |
 |---|---|
