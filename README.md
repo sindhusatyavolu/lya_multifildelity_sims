@@ -10,6 +10,8 @@ emulator. These are low-resolution counterparts of the Lyssa 4096³ / 120 Mpc gr
 5. **gimlet MW** (CPU, MPI): HDF5 → Lyα flux along x, y, z → P1D, mean flux, T0/γ.
 
 ## Start here
+**Hack session (Dec 2026): [docs/HACK_SESSION.md](docs/HACK_SESSION.md)**: pre-flight checks, hands-on tasks, status.
+
 **[docs/TEST_RUN_64.md](docs/TEST_RUN_64.md)**: step-by-step test run (64³, 10 Mpc/h, Lyssa grid 2), about 15 minutes on
 interactive nodes. It has the exact commands, expected outputs and checks.
 
