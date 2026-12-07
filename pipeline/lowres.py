@@ -231,12 +231,13 @@ def setup(run_config_path, dry_run):
         if path.endswith(".sh"):
             os.chmod(path, 0o750)
     print(f"Wrote {len(targets)} files under {out}")
+    print(f"Batch jobs (any size):  bash {out}/submit_chain.sh [debug|regular]")
     if f"{out}/run_all.sh" in targets:
         print("Next, in ONE interactive GPU allocation:\n"
               "  salloc -N 1 -n 4 -c 32 --gpus-per-task=1 -C gpu -q interactive -A desi -t 01:00:00\n"
               f"  bash {out}/run_all.sh 2>&1 | tee {out}/run_all.log")
     else:
-        print(f"n_cell = {n} is too large for run_all.sh (interactive, 1 node); run 1_ics.sh and 2_nyx.sh as jobs (batch chain: to do).")
+        print(f"n_cell = {n} needs more than one node: use submit_chain.sh (no run_all.sh).")
 
 
 def main():
