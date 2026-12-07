@@ -26,7 +26,7 @@ If a batch stage fails: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (reco
 | `configs/test_64_10Mpch/` | 2LPTic and Nyx configs for the test run (Lyssa grid-2 physics) |
 | `configs/reference/` | Older files, kept for reference and not used by the test run: grid-9 4096³ 2LPT ini, the earlier Nyx template, `TREECOOL_middle` |
 | `docs/` | Instructions and documentation |
-| `notebooks/` | `02_snapshot` (slices, T–ρ relation), `03_gimlet` (P1D, IGM state, low-res vs high-res Lyssa); set `RUN` to your run folder |
+| `notebooks/` | `01_ics` (IC files: checks, density field, velocities), `02_snapshot` (slices, T–ρ relation), `03_gimlet` (P1D, IGM state, low-res vs high-res Lyssa); set `RUN` to your run folder |
 | `pipeline/` | `lowres.py` (setup, postprocess), `stages.py` (stage scripts, resources), `templates/nyx_lyssa_lr.ini` |
 | `run_configs/` | run configs: 64³ examples and the 1024³/120 Mpc Lyssa-LR runs |
 
