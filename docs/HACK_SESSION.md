@@ -71,9 +71,10 @@ run by hand, with explanations), [RUN_RESOURCES.md](RUN_RESOURCES.md) (nodes, ti
 - **Findings so far:**
   - *Splitting matters.* Lyssa used Strang splitting with a heating/cooling solver that is no longer in Nyx. In current Nyx,
     SDC splitting gives a ~20% higher T0 than Strang at z = 3 (64³ and 128³), also at fixed box and resolution.
-    We use Strang (Lyssa's choice). A time-step convergence test is running to see which one is closer to converged.
+    We use Strang (Lyssa's choice). Both are converged in the time step (4× smaller steps change T0 by < 0.5%), and the
+    gap stays at 21%: the two code paths converge to different answers. Asked the Nyx team.
   - *Time step.* Small boxes take steps limited by the 1%-per-step change in the scale factor; large, high-res boxes
-    are limited by particle velocities and take more steps. Low-res and high-res runs therefore differ in time step too.
+    are limited by particle velocities and take more steps. This does not matter for T0, γ, ⟨F⟩ (Strang: < 0.1%).
   - *AMReX async output* writes broken plotfile headers when an MPI rank owns no box (fixed upstream). `setup` turns
     async output off in that case. Production runs (more boxes than ranks) are not affected.
 
