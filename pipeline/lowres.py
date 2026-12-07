@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Set up a low-resolution counterpart of a Lyssa simulation (2LPTic + Nyx configs).
+"""Low-resolution counterparts of Lyssa simulations: set up configs, and post-process with gimlet.
 
 Usage:
-    python lowres.py setup <run_config.ini> [--dry-run]
+    python lowres.py setup       <run_config.ini> [--dry-run]       # write the 2LPT and Nyx configs
+    python lowres.py postprocess <run_config.ini> [--dry-run|--run] # plt -> HDF5 -> gimlet for the [z=...] sections
 
 The run config chooses only the Lyssa grid point, the resolution, the box (in Mpc) and the output folder
 (example: run_configs/grid2_64_10Mpch.ini). Everything else comes from:
@@ -10,7 +11,8 @@ The run config chooses only the Lyssa grid point, the resolution, the box (in Mp
   - the Lyssa Nyx config of that grid point (Omega_b, uvb_density_A/B);
   - pipeline/templates/nyx_lyssa_lr.ini (all other Nyx settings, as tested).
 
-Only the Python standard library is used (module load python is enough).
+Only the Python standard library is used (module load python is enough), except that the `lyssa_native`
+post-processing keyword reads the Lyssa archive with h5py (present in NERSC's python).
 """
 import argparse
 import configparser
@@ -25,6 +27,9 @@ SITE_DEFAULTS = {
     "lyssa_ics": "/global/cfs/cdirs/desicollab/users/sindhu_s/codes/ini_conditions_Nyx/lyssa_grid",
     "lyssa_nyx_configs": "/global/cfs/cdirs/desi/users/sindhu_s/codes/amrex/Nyx/Exec/LyA/ini_configs/lyssa_low_fid/nyx_inputs",
     "glass_file": "/global/cfs/cdirs/desi/users/sindhu_s/codes/ini_conditions_Nyx/camb_2lpt_files/dummy_glass_dm_only_from_2comp_64.dat",
+    "lyssa_archive": "/global/cfs/cdirs/desi/science/lya/y1-p1d/likelihood_files/nyx_files/models_Nyx_Sept2025_include_Nyx_fid_rseed.hdf5",
+    "converter": "/global/cfs/cdirs/desi/users/sindhu_s/codes_builds/plt2hdf5_hdf5-1.14/convert3d.gnu.x86-milan.PROF.MPI.ex",
+    "gimlet": "/global/cfs/cdirs/desi/users/sindhu_s/codes/gimlet2_MW/apps/lya_all_axes_rhoT/lya_all_axes.ex",
 }
 GLASS_N = 64              # the glass file holds 64^3 particles; 2LPT tiles it GlassTileFac times per dimension
 LYSSA_BOX_MPC = 120.0     # Lyssa box in Mpc (not Mpc/h), used as a sanity check
@@ -41,6 +46,24 @@ def check(condition, message):
 
 
 # ---------------------------------------------------------------- reading files
+def load_config(path):
+    """Read a run config. Returns (configparser object, site dict, [run] section)."""
+    cfg = configparser.ConfigParser(inline_comment_prefixes=("#",))
+    try:
+        check(cfg.read(path), f"cannot read {path}")
+    except (configparser.DuplicateSectionError, configparser.DuplicateOptionError) as e:
+        raise SetupError(f"{path}: {e.message if hasattr(e, 'message') else e}") from None
+    check(cfg.has_section("run"), f"{path} has no [run] section")
+    site = dict(SITE_DEFAULTS)
+    if cfg.has_section("site"):
+        site.update(cfg["site"])
+    return cfg, site, cfg["run"]
+
+
+def output_dir(run):
+    return os.path.abspath(os.path.expandvars(run["output_dir"]))
+
+
 def read_2lpt(path):
     """2LPT ini: 'Key   value' per line. Returns an ordered dict of strings."""
     values = {}
@@ -101,16 +124,11 @@ def write_nyx(template_path, overrides):
 
 # ---------------------------------------------------------------- main logic
 def setup(run_config_path, dry_run):
-    cfg = configparser.ConfigParser(inline_comment_prefixes=("#",))
-    check(cfg.read(run_config_path), f"cannot read {run_config_path}")
-    site = dict(SITE_DEFAULTS)
-    if cfg.has_section("site"):
-        site.update(cfg["site"])
-    run = cfg["run"]
+    cfg, site, run = load_config(run_config_path)
     grid = run.getint("lyssa_grid")
     n = run.getint("n_cell")
     box_mpc = run.getfloat("box_mpc")
-    out = os.path.abspath(os.path.expandvars(run["output_dir"])) if run["output_dir"] != "<RUN>" else "<RUN>"
+    out = output_dir(run)
 
     # --- inputs of this grid point
     grid_dir = os.path.join(site["lyssa_ics"], f"cosmo_grid{grid}")
@@ -205,9 +223,21 @@ def main():
     p = sub.add_parser("setup", help="write the 2LPT and Nyx configs for one run")
     p.add_argument("run_config")
     p.add_argument("--dry-run", action="store_true", help="print what would be written, write nothing")
+    p = sub.add_parser("postprocess", help="write (and optionally run) the plt -> HDF5 -> gimlet script")
+    p.add_argument("run_config")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
+    mode.add_argument("--run", action="store_true", help="also run the script now (inside a Slurm allocation)")
     args = parser.parse_args()
     try:
-        setup(args.run_config, args.dry_run)
+        if args.command == "setup":
+            setup(args.run_config, args.dry_run)
+        else:
+            import postprocess   # imports this file again as module `lowres`, so catch its SetupError too
+            try:
+                postprocess.postprocess(args.run_config, args.dry_run, args.run)
+            except postprocess.SetupError as e:
+                sys.exit(f"ERROR: {e}")
     except SetupError as e:
         sys.exit(f"ERROR: {e}")
 
