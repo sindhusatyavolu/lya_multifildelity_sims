@@ -4,7 +4,7 @@
   2_nyx.sh          Nyx                                                    (GPU node(s))
   3_postprocess.sh  `lowres.py postprocess --run`: plt -> HDF5 -> gimlet   (CPU node(s), or a GPU node)
   run_all.sh        1-3 inside ONE interactive GPU allocation (only when everything fits on 1 node)
-  submit_chain.sh   1-3 as three batch jobs linked with --dependency=afterok:  bash submit_chain.sh [debug|regular]
+  submit_chain.sh   1-3 as batch jobs linked with --dependency=afterok:  bash submit_chain.sh [debug|regular] [first_stage]
 
 The commands are the ones tested in docs/TEST_RUN_64.md. Each script stops at the first error (set -euo pipefail)
 and checks its outputs at the end.
@@ -72,7 +72,8 @@ def stage_scripts(out, n, site, lpt_name, nyx_name, lowres_py, run_config, res):
         "echo \"[1_ics] check  $(date)\"",
         "nfiles=$(ls *_Nyx_IC.nyx.* | wc -l)",
         "nbytes=$(stat -c %s *_Nyx_IC.nyx.* | awk '{s+=$1} END {print s}')",
-        f"first=$(ls -v *_Nyx_IC.nyx.* | head -1); {site['python_ic']} {site['ic_converter']} --read-only-nyx \"$first\" > readcheck.log 2>&1",
+        f"first=$(ls -v *_Nyx_IC.nyx.* | sed -n 1p); "   # not head -1: with many files ls gets SIGPIPE, fatal under pipefail
+        f"{site['python_ic']} {site['ic_converter']} --read-only-nyx \"$first\" > readcheck.log 2>&1",
         f'[ "$nfiles" -eq {nt} ] && [ "$nbytes" -eq {ic_bytes} ] && grep -q "all files have the full number of particles required" readcheck.log || '
         f'{{ echo "[1_ics] FAILED: $nfiles IC files (expected {nt}), $nbytes bytes (expected {ic_bytes} = {n}^3 particles), or read check of $first failed (ics/readcheck.log)"; exit 1; }}',
         "ls -v \"$RUN\"/ics/*_Nyx_IC.nyx.* > \"$RUN\"/nyx/binarymetafile.txt",
@@ -107,15 +108,19 @@ def stage_scripts(out, n, site, lpt_name, nyx_name, lowres_py, run_config, res):
         ]
     acct = site.get("account", "desi")
     scripts[f"{out}/submit_chain.sh"] = header + [
-        "# Submit stages 1-3 as three batch jobs; each starts only if the previous one succeeded (afterok).",
-        "# Usage: bash submit_chain.sh [debug|regular]   (default regular; debug allows at most 30 min per job)",
-        'QOS=${1:-regular}',
+        "# Submit the stages as batch jobs; each starts only if the previous one succeeded (afterok).",
+        "# Usage: bash submit_chain.sh [debug|regular] [first_stage]",
+        "#   debug|regular  QOS (default regular; debug allows at most 30 min per job)",
+        "#   first_stage    1, 2 or 3 (default 1): e.g. 2 to resubmit Nyx + post-processing when the ICs are already done",
+        'QOS=${1:-regular}; FIRST=${2:-1}',
+        'case "$FIRST" in 1|2|3) ;; *) echo "first_stage must be 1, 2 or 3"; exit 1;; esac',
         "mkdir -p logs",
-        f'j1=$(sbatch --parsable -A {acct} -q $QOS -C cpu -N {res["ics_nodes"]} -t {res["t_ics"]} -J ics_{name} -o logs/1_ics_%j.out 1_ics.sh)',
-        f'j2=$(sbatch --parsable --dependency=afterok:$j1 -A {acct} -q $QOS -C gpu -N {res["nyx_nodes"]} --ntasks-per-node=4 -c 32 '
-        f'--gpus-per-task=1 -t {res["t_nyx"]} -J nyx_{name} -o logs/2_nyx_%j.out 2_nyx.sh)',
-        f'j3=$(sbatch --parsable --dependency=afterok:$j2 -A {acct} -q $QOS -C cpu -N {res["pp_nodes"]} -t {res["t_pp"]} -J pp_{name} -o logs/3_postprocess_%j.out 3_postprocess.sh)',
-        'echo "submitted ($QOS): 1_ics $j1 -> 2_nyx $j2 -> 3_postprocess $j3; logs in $RUN/logs/"',
-        'echo "$(date) $QOS 1_ics=$j1 2_nyx=$j2 3_postprocess=$j3" >> logs/submitted.txt',
+        'dep=""; j1=-; j2=-; j3=-',
+        f'if [ "$FIRST" -le 1 ]; then j1=$(sbatch --parsable -A {acct} -q $QOS -C cpu -N {res["ics_nodes"]} -t {res["t_ics"]} -J ics_{name} -o logs/1_ics_%j.out 1_ics.sh); dep="--dependency=afterok:$j1"; fi',
+        f'if [ "$FIRST" -le 2 ]; then j2=$(sbatch --parsable $dep -A {acct} -q $QOS -C gpu -N {res["nyx_nodes"]} --ntasks-per-node=4 -c 32 '
+        f'--gpus-per-task=1 -t {res["t_nyx"]} -J nyx_{name} -o logs/2_nyx_%j.out 2_nyx.sh); dep="--dependency=afterok:$j2"; fi',
+        f'j3=$(sbatch --parsable $dep -A {acct} -q $QOS -C cpu -N {res["pp_nodes"]} -t {res["t_pp"]} -J pp_{name} -o logs/3_postprocess_%j.out 3_postprocess.sh)',
+        'echo "submitted ($QOS, from stage $FIRST): 1_ics $j1 -> 2_nyx $j2 -> 3_postprocess $j3; logs in $RUN/logs/"',
+        'echo "$(date) $QOS from_stage=$FIRST 1_ics=$j1 2_nyx=$j2 3_postprocess=$j3" >> logs/submitted.txt',
     ]
     return {path: "\n".join(lines) + "\n" for path, lines in scripts.items()}

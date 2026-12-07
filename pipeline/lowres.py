@@ -231,7 +231,7 @@ def setup(run_config_path, dry_run):
         if path.endswith(".sh"):
             os.chmod(path, 0o750)
     print(f"Wrote {len(targets)} files under {out}")
-    print(f"Batch jobs (any size):  bash {out}/submit_chain.sh [debug|regular]")
+    print(f"Batch jobs (any size):  bash {out}/submit_chain.sh [debug|regular] [first_stage]")
     if f"{out}/run_all.sh" in targets:
         print("Next, in ONE interactive GPU allocation:\n"
               "  salloc -N 1 -n 4 -c 32 --gpus-per-task=1 -C gpu -q interactive -A desi -t 01:00:00\n"
