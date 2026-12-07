@@ -21,7 +21,7 @@ import os
 import re
 import subprocess
 
-from lowres import SetupError, check, load_config, output_dir  # noqa: F401 (SetupError used by lowres.main)
+from lowres import SetupError, check, load_config, output_dir, read_nyx  # noqa: F401 (SetupError used by lowres.main)
 
 MODEL_KEYS = ("F", "T0", "gamma")
 
@@ -91,6 +91,47 @@ def find_plotfile(nyx_out, z):
     return None
 
 
+HDF5_FIELDS = ("baryon_density", "dm_density", "temperature", "velocity_x", "velocity_y", "velocity_z",
+               "particle_vx", "particle_vy", "particle_vz")
+
+
+def run_parameters(out):
+    """n_cell, box (Mpc/h), h, Omega_m of this run, from the Nyx config that setup wrote."""
+    cfgs = glob.glob(os.path.join(out, "nyx", "nyx_grid*.ini"))
+    check(len(cfgs) == 1, f"expected one nyx_grid*.ini in {out}/nyx, found {len(cfgs)}")
+    nyx = read_nyx(cfgs[0])
+    h = float(nyx["nyx.comoving_h"])
+    return {"n": int(nyx["amr.n_cell"].split()[0]), "box_mpch": float(nyx["geometry.prob_hi"].split()[0]) * h,
+            "h": h, "omega_m": float(nyx["nyx.comoving_OmM"])}
+
+
+def hdf5_problem(path, z_plt, par):
+    """None if the HDF5 file is complete and belongs to this run and snapshot, else a description of the problem."""
+    import h5py
+    try:
+        with h5py.File(path, "r") as f:
+            u, d = f["universe"].attrs, f["domain"].attrs
+            if abs(float(u["redshift"]) - z_plt) > 1e-4:
+                return f"redshift {float(u['redshift']):.5f}, but the plotfile has z = {z_plt:.5f}"
+            if list(d["shape"]) != [par["n"]] * 3:
+                return f"grid {list(d['shape'])}, but this run is {par['n']}^3"
+            if abs(float(d["size"][0]) / par["box_mpch"] - 1) > 1e-6:
+                return f"box {float(d['size'][0]):g} Mpc/h, but this run has {par['box_mpch']:g} Mpc/h"
+            if abs(float(u["hubble"]) / par["h"] - 1) > 1e-6 or abs(float(u["omega_m"]) / par["omega_m"] - 1) > 1e-6:
+                return f"cosmology (h = {float(u['hubble'])}, Omega_m = {float(u['omega_m'])}) differs from this run's Nyx config"
+            for name in HDF5_FIELDS:
+                ds = f.get(f"native_fields/{name}")
+                if ds is None or ds.shape != (par["n"],) * 3:
+                    return f"field native_fields/{name} missing or with the wrong shape"
+    except (OSError, KeyError) as e:   # truncated file (crashed conversion) or wrong format
+        return f"cannot be read as a converter output ({e})"
+    return None
+
+
+def plotfile_z(plt):
+    return 1 / float(open(os.path.join(plt, "comoving_a")).read().split()[0]) - 1
+
+
 def output_pattern(prefix, model):
     """Glob pattern of gimlet's z-axis P1D file for one model (format strings as in lya_all_axes.cc)."""
     f = f"fbar{model['F']:.4f}" if "F" in model else "fbar_box"
@@ -127,6 +168,7 @@ def postprocess(run_config_path, dry_run, run_now):
     except ValueError as e:
         raise SetupError(str(e)) from None
     ntasks, cpus = res["pp_ntasks"], res["pp_cpus"]
+    par = run_parameters(out)
 
     lines = ["#!/bin/bash", f"# Written by lowres.py postprocess from {os.path.abspath(run_config_path)}",
              f"# Run inside a Slurm allocation, e.g.: salloc -N 1 -C cpu -q interactive -A desi -t 00:30:00", "set -e",
@@ -140,6 +182,9 @@ def postprocess(run_config_path, dry_run, run_now):
         plt = find_plotfile(os.path.join(out, "nyx", "out"), z)
         check(plt, f"no plotfile at z = {z} in {out}/nyx/out (has Nyx finished? is z in nyx.plot_z_values?)")
         hdf5 = os.path.join(out, "hdf5", f"{tag}.hdf5")
+        if os.path.exists(hdf5):   # reused only if it is complete and made from this run's plotfile at this z
+            problem = hdf5_problem(hdf5, plotfile_z(plt), par)
+            check(problem is None, f"{hdf5}: {problem}. Delete it (rm {hdf5}) and rerun postprocess to remake it.")
         prefix = os.path.join(out, "gimlet", "out", tag)
         plan.append(f"z = {z}: {os.path.basename(plt)} -> hdf5/{tag}.hdf5 ({'exists' if os.path.exists(hdf5) else 'to make'})")
 
@@ -191,4 +236,8 @@ def postprocess(run_config_path, dry_run, run_now):
     with open(log, "w") as f:
         result = subprocess.run(["bash", script], stdout=f, stderr=subprocess.STDOUT)
     check(result.returncode == 0, f"postprocess script failed (exit {result.returncode}); see {log}")
+    for z, _, _ in sections:   # check the HDF5 files made by this script too
+        plt, hdf5 = find_plotfile(os.path.join(out, "nyx", "out"), z), os.path.join(out, "hdf5", f"z{z:.1f}.hdf5")
+        problem = hdf5_problem(hdf5, plotfile_z(plt), par) if os.path.exists(hdf5) else None
+        check(problem is None, f"{hdf5}: {problem}")
     print("Done.")

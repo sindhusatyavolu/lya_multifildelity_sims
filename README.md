@@ -13,6 +13,9 @@ emulator. These are low-resolution counterparts of the Lyssa 4096³ / 120 Mpc gr
 **[docs/TEST_RUN_64.md](docs/TEST_RUN_64.md)**: step-by-step test run (64³, 10 Mpc/h, Lyssa grid 2), about 15 minutes on
 interactive nodes. It has the exact commands, expected outputs and checks.
 
+**[docs/PIPELINE.md](docs/PIPELINE.md)**: production runs from one short run config (`pipeline/lowres.py`): setup, batch
+chain, post-processing. Resources, run times and storage: [docs/RUN_RESOURCES.md](docs/RUN_RESOURCES.md).
+
 If a batch stage fails: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (recovery and known issues).
 
 ## Repository contents
@@ -21,6 +24,8 @@ If a batch stage fails: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (reco
 | `configs/test_64_10Mpch/` | 2LPTic and Nyx configs for the test run (Lyssa grid-2 physics) |
 | `configs/reference/` | Older files, kept for reference and not used by the test run: grid-9 4096³ 2LPT ini, the earlier Nyx template, `TREECOOL_middle` |
 | `docs/` | Instructions and documentation |
+| `pipeline/` | `lowres.py` (setup, postprocess), `stages.py` (stage scripts, resources), `templates/nyx_lyssa_lr.ini` |
+| `run_configs/` | run configs: 64³ examples and the 1024³/120 Mpc Lyssa-LR runs |
 
 ## Executables and inputs on NERSC (readable by the `desi` group)
 | What | Path |
