@@ -30,6 +30,11 @@ SITE_DEFAULTS = {
     "lyssa_archive": "/global/cfs/cdirs/desi/science/lya/y1-p1d/likelihood_files/nyx_files/models_Nyx_Sept2025_include_Nyx_fid_rseed.hdf5",
     "converter": "/global/cfs/cdirs/desi/users/sindhu_s/codes_builds/plt2hdf5_hdf5-1.14/convert3d.gnu.x86-milan.PROF.MPI.ex",
     "gimlet": "/global/cfs/cdirs/desi/users/sindhu_s/codes/gimlet2_MW/apps/lya_all_axes_rhoT/lya_all_axes.ex",
+    "twolpt": "/global/cfs/cdirs/desi/users/sindhu_s/codes/ini_conditions_Nyx/2LPT/src/2lpt",
+    "ic_converter": "/global/cfs/cdirs/desi/users/sindhu_s/codes/ini_conditions_Nyx/IC_conversion/convert_ic_gadget_to_nyx.py",
+    "python_ic": "/global/common/software/desi/users/sindhu_s/multifid_nyx/bin/python",
+    "nyx": "/global/cfs/cdirs/desi/users/sindhu_s/codes/amrex/Nyx/Exec/LyA/Nyx3d.gnu.TPROF.MTMPI.OMP.CUDA.ex",
+    "sundials": "/global/cfs/cdirs/nyx/nataraj2/sundials_shared/sundials/instdir/lib",
 }
 GLASS_N = 64              # the glass file holds 64^3 particles; 2LPT tiles it GlassTileFac times per dimension
 LYSSA_BOX_MPC = 120.0     # Lyssa box in Mpc (not Mpc/h), used as a sanity check
@@ -188,6 +193,11 @@ def setup(run_config_path, dry_run):
         "amr.check_file": "run config", "amr.plot_file": "run config",
     }
 
+    import stages
+    try:
+        res = stages.resources(n, cfg)
+    except ValueError as e:
+        raise SetupError(str(e)) from None
     lpt_text = write_2lpt(lpt_base, lpt_over)
     nyx_text = write_nyx(NYX_TEMPLATE, nyx_over)
     lpt_name, nyx_name = f"2lpt_grid{grid}_{n}.ini", f"nyx_grid{grid}_{n}.ini"
@@ -199,6 +209,7 @@ def setup(run_config_path, dry_run):
     for name, over in ((lpt_name, lpt_over), (nyx_name, nyx_over)):
         summary.append(f"  {name}")
         summary += [f"    {k:28s} {str(v):60s} <- {sources[k]}" for k, v in over.items()]
+    summary += ["", "Resources: " + ", ".join(f"{k}={res[k]}" for k in stages.RESOURCE_KEYS), f"  source: {res['source']}"]
     summary = "\n".join(summary) + "\n"
     print(summary)
 
@@ -207,6 +218,8 @@ def setup(run_config_path, dry_run):
         return
     targets = {f"{out}/ics/{lpt_name}": lpt_text, f"{out}/nyx/{nyx_name}": nyx_text, f"{out}/SUMMARY.txt": summary,
                f"{out}/run_config.ini": open(run_config_path).read()}
+    targets.update(stages.stage_scripts(out, n, site, lpt_name, nyx_name, os.path.abspath(__file__),
+                                        os.path.abspath(run_config_path), res))
     for path in targets:
         check(not os.path.exists(path), f"{path} exists; refusing to overwrite (choose a new output_dir)")
     for sub in ("ics", "nyx/out", "hdf5", "gimlet/run", "gimlet/out"):
@@ -214,7 +227,16 @@ def setup(run_config_path, dry_run):
     for path, text in targets.items():
         with open(path, "w") as f:
             f.write(text)
+    for path in targets:
+        if path.endswith(".sh"):
+            os.chmod(path, 0o750)
     print(f"Wrote {len(targets)} files under {out}")
+    if f"{out}/run_all.sh" in targets:
+        print("Next, in ONE interactive GPU allocation:\n"
+              "  salloc -N 1 -n 4 -c 32 --gpus-per-task=1 -C gpu -q interactive -A desi -t 01:00:00\n"
+              f"  bash {out}/run_all.sh 2>&1 | tee {out}/run_all.log")
+    else:
+        print(f"n_cell = {n} is too large for run_all.sh (interactive, 1 node); run 1_ics.sh and 2_nyx.sh as jobs (batch chain: to do).")
 
 
 def main():

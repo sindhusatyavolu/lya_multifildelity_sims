@@ -121,8 +121,12 @@ def postprocess(run_config_path, dry_run, run_now):
           "do not edit [run] after setup (make a new run instead)")
 
     sections = read_sections(cfg, grid, site)
-    ntasks = cfg.getint("postprocess", "ntasks", fallback=4)
-    cpus = cfg.getint("postprocess", "cpus_per_task", fallback=32)
+    import stages
+    try:
+        res = stages.resources(cfg.getint("run", "n_cell"), cfg)
+    except ValueError as e:
+        raise SetupError(str(e)) from None
+    ntasks, cpus = res["pp_ntasks"], res["pp_cpus"]
 
     lines = ["#!/bin/bash", f"# Written by lowres.py postprocess from {os.path.abspath(run_config_path)}",
              f"# Run inside a Slurm allocation, e.g.: salloc -N 1 -C cpu -q interactive -A desi -t 00:30:00", "set -e",
