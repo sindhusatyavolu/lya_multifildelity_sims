@@ -20,6 +20,8 @@ chain, post-processing. Resources, run times and storage: [docs/RUN_RESOURCES.md
 
 If a batch stage fails: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (recovery and known issues).
 
+What the codes compute and what post-processing can change: [docs/PHYSICS.md](docs/PHYSICS.md).
+
 ## Repository contents
 | Path | What |
 |---|---|

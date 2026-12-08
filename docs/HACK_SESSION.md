@@ -60,7 +60,7 @@ python pipeline/lowres.py postprocess run_configs/my_grid<N>_64.ini --dry-run
 python pipeline/lowres.py postprocess run_configs/my_grid<N>_64.ini --run     # inside an allocation
 ```
 
-Docs: [PIPELINE.md](PIPELINE.md) (run config, what setup does, outputs), [TEST_RUN_64.md](TEST_RUN_64.md) (each code
+Docs: [PHYSICS.md](PHYSICS.md) (what the codes compute, what rescaling can change), [PIPELINE.md](PIPELINE.md) (run config, what setup does, outputs), [TEST_RUN_64.md](TEST_RUN_64.md) (each code
 run by hand, with explanations), [RUN_RESOURCES.md](RUN_RESOURCES.md) (nodes, times, storage),
 [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
