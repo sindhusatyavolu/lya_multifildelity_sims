@@ -41,7 +41,7 @@ in brackets.
     and ours.
   - **SDC** (`sdc_split 1`): deferred-correction coupling, used by the Nyx-team GPU configs.
   - In current Nyx they give a **~21% different T0** (SDC hotter), identical before photoheating starts, the same at 64³ and
-    128³ and with 4× smaller time steps: the two converge to different answers (TEST_LOG steps 14–16). Asked the Nyx team.
+    128³ and with 4× smaller time steps: the two converge to different answers (TEST_LOG steps 14–16). Open question for the Nyx team.
 - **Time step**: the smallest of the gas CFL step (`nyx.cfl` 0.5), the particle step (`particles.cfl` 0.5, velocity and
   acceleration), and the step in which the scale factor grows by 1% (`relative_max_change_a`). Small boxes are limited by the
   1% rule, large high-res boxes by particle velocities. T0, γ and ⟨F⟩ change by < 0.1% with 4× smaller steps (step 15).
