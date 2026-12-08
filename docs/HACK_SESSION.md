@@ -29,7 +29,9 @@ folders; nothing needs to be compiled.
    bash $SCRATCH/lowres/grid2_64_10Mpch/submit_chain.sh debug           # 3 jobs: ICs -> Nyx -> post-processing
    ```
    When the jobs are done (`squeue --me` is empty), `ls $SCRATCH/lowres/grid2_64_10Mpch/gimlet/out` lists the P1D files.
-   If a job fails, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+   If `setup` stops with "... exists; refusing to overwrite", that folder is from an earlier run: change `output_dir`
+   in the config to a new folder and use that path in the `bash` line. If a job fails, see
+   [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## Hands-on
 **A. Run your own box.** Each person takes a different Lyssa grid point (0–13), so that together we cover the grid.
