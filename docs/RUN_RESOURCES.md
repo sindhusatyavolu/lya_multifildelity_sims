@@ -30,8 +30,8 @@ Used by `lowres.py setup` when the run config has no `[resources]` section. For 
 | 2LPT | 8 CPU nodes, 1024 tasks | 4.2 min | 4.6 min | 62781690 / 62781722 |
 | IC converter | 1 CPU node, 1 process (256 cpus for memory) | 14.6 min | 20.6 min | same jobs |
 | IC check + meta file | login node, by hand | < 1 min | < 1 min | (see TROUBLESHOOTING.md) |
-| Nyx | 8 GPU nodes | *queued* | *queued* | 62817581 / 62817583 |
-| post-processing (z = 3.0, 2.6, 2.2) | 8 CPU nodes | *pending* | *pending* | 62817582 / 62817584 |
+| Nyx | 8 GPU nodes | 1 h 55 min | 1 h 09 min | 62817581 / 62817583 |
+| post-processing (z = 3.0, 2.6, 2.2) | 8 CPU nodes | 24 min | 23 min | 62817582 / 62817584 |
 
 The IC jobs show as FAILED in `sacct` because of a bug in the final check (fixed, see TROUBLESHOOTING.md). The times above
 are from the job logs. Stage 1 costs ~0.2 node-h for 2LPT plus ~0.3 node-h for the converter. The converter is serial:
@@ -39,6 +39,19 @@ on 8 nodes the other 7 sit idle for 15–20 min (2.0–2.7 node-h wasted). Split
 
 Expected for Nyx: the 1024³/80 Mpc/h run took 522 steps, 2747 s on 8 GPU nodes (6.1 node-h). Our boxes are 81.0 (grid 2) and
 78.7 (grid 10) Mpc/h, so expect a similar number of steps.
+
+### 256³, 120 Mpc (Lyssa grid 2, Dec 2026; regular QOS, jobs 62887078/79/80)
+| Stage | Resources | time |
+|---|---|---|
+| 2LPT + IC converter + check | 1 CPU node, 128 tasks | 1.5 min (2LPT 27 s, converter 45 s) |
+| Nyx (Strang) | 1 GPU node, `max_grid_size 128` (8 boxes on 4 GPUs) | 355 steps, 400 s (job 6.9 min) |
+| post-processing (z = 3.0, 2.6, 2.2; 6 models) | 1 CPU node | 2.75 min |
+
+Total ~0.2 node-h. Storage: plotfiles 31 GB (15), checkpoints 9.4 GB (5), IC files 1.4 GB, HDF5 1.7 GB (3 z),
+gimlet 7 MB: ~44 GB. **Physics:** too coarse for the P1D (0.47 Mpc cells): LR/HR ≈ 0.3 at k = 0.03 s/km and ≈ 0.15 at
+0.05–0.1 s/km (z = 3, rescaled to the HR IGM), and T0 13–30% hotter than HR with γ ≈ 1.9 (TEST_LOG step 21). Useful as a
+quick test or exercise in the Lyssa box, not as a fidelity level.
+The template's `max_grid_size 256` makes one box at 256³, so only 1 of 4 GPUs works; set 128 (as here) until `setup` picks it.
 
 ## Storage
 Measured at 64³ and scaled by (n/64)³ = 4096 for 1024³ (all fields and particles scale with n³).
