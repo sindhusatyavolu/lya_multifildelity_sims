@@ -45,7 +45,7 @@ One INI file per simulation (examples in `run_configs/`). Inline comments with `
 The keys are listed in the example configs; built-in values and their sources are in [RUN_RESOURCES.md](RUN_RESOURCES.md).
 
 **`[site]`** (optional): paths of the inputs and executables. The defaults (shown commented out in the example configs)
-are the NERSC paths. Change them only if the inputs move.
+are the NERSC paths. Change them only if the inputs move. `account = <NERSC project>` (default `desi`) sets the account the batch jobs are charged to.
 
 ## What `setup` does
 Everything that is not in the run config comes from three places:
