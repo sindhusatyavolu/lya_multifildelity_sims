@@ -11,9 +11,8 @@ folders; nothing needs to be compiled.
    ```bash
    git clone https://github.com/sindhusatyavolu/lya_multifildelity_sims.git
    cd lya_multifildelity_sims
-   git checkout lowres-setup
    ```
-2. **Check access** (prints `all readable`, or the path you cannot read):
+2. **Check access** (prints `cannot read <path>` for each missing permission, then `check finished`):
    ```bash
    for p in /global/cfs/cdirs/desi/users/sindhu_s/codes/amrex/Nyx/Exec/LyA/Nyx3d.gnu.TPROF.MTMPI.OMP.CUDA.ex \
             /global/cfs/cdirs/desi/users/sindhu_s/codes/ini_conditions_Nyx/2LPT/src/2lpt \
@@ -43,6 +42,8 @@ salloc -N 1 -n 4 -c 32 --gpus-per-task=1 -C gpu -q interactive -A desi -t 00:30:
 bash <output_dir>/run_all.sh                                          # all 3 stages in this allocation
 ```
 Keep `n_cell = 64` (a multiple of 64 is required; 128³ needs a `[resources]` section, see [PIPELINE.md](PIPELINE.md)).
+`run_all.sh` runs all three stages on one GPU node, which is fine at 64³ (one queue wait). Larger runs use
+`submit_chain.sh` instead, which puts 2LPTic and the post-processing on CPU nodes and only Nyx on GPU nodes.
 
 **B. Look at the outputs** with the notebooks in `notebooks/`: initial conditions, a Nyx snapshot (density, temperature,
 the T–ρ relation), and the gimlet P1D.
